@@ -16,7 +16,7 @@ $ cat ~/.mneme/memory/preferences.md
 <a href="https://github.com/awesome-dsh-plugin/awesome-dsh-plugin"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome"></a>
 </p>
 
-<p align="center"><strong>中文 · <a href="docs/SEMANTIC.md">English（语义增强）</a></strong></p>
+<p align="center"><strong>中文 · <a href="README.ru.md">Русский</a> · <a href="docs/SEMANTIC.md">English（语义增强）</a></strong></p>
 
 ---
 
