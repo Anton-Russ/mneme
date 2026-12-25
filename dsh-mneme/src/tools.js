@@ -220,24 +220,22 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
       name: "memory_save",
       description: withToolGuide(
         "memory_save",
-        "Persist one memory entry for future sessions (user preferences, project state, decisions). " +
-          "Call this when the user states a durable preference, a project decision is made, or a lesson is learned. " +
-          "Merges into an existing entry of the same type when the title matches."
+        "Сохраняет одну запись памяти для будущих сессий (предпочтения пользователя, состояние проекта, решения). Вызывайте, когда пользователь сообщает о постоянном предпочтении, принимается решение по проекту или обнаруживается урок. Если название совпадает, объединяется с существующей записью того же типа."
       ),
       parameters: {
         // document 不在此列（#230）：document 行只能经 memory_register_document
         // 铸造（注册校验 + doc_path + evidence），防止 memory_save 造出无指针
         // 无回链的伪行。
-        type: { type: "string", required: true, enum: ["preference", "project", "decision", "history", "rejected_solution", "pitfall", "constraint"], description: "preference=user profile; project=project knowledge/state; decision=key decision; history=conversation summary; rejected_solution=rejected/abandoned implementation approach; pitfall=debugging lesson (symptom+root cause+fix); constraint=engineering constraint" },
-        title: { type: "string", required: true, description: "Short unique title" },
-        content: { type: "string", required: true, description: "Memory body" },
-        tags: { type: "array", items: { type: "string" }, description: "Optional tags" },
-        importance: { type: "integer", description: "1-5; >= threshold auto-injects into future sessions" },
-        source: { type: "string", description: "Optional provenance" },
-        sensitivity: { type: "string", description: "Optional sensitivity label (free-form, e.g. personal). Same-title entries with different sensitivity stay separate instead of merging." },
-        occurred_at: { type: "string", description: "Optional ISO-8601 instant the remembered event happened (differs from write time). Invalid values are ignored." },
-        agent_scope: { type: "string", description: "Optional explicit agent-scope declaration (issue #170): 'global' or '*' makes this memory visible to every agent; any other value narrows it to that label. Overrides the automatic carrier label for this write; honored even when automatic scope labeling is disabled." },
-        workspace_scope: { type: "string", description: "Optional explicit workspace-scope declaration: 'global' or '*' makes this memory visible in every workspace; any other value narrows it to that label. Overrides the automatic carrier label for this write; honored even when automatic scope labeling is disabled." }
+        type: { type: "string", required: true, enum: ["preference", "project", "decision", "history", "rejected_solution", "pitfall", "constraint"], description: "preference=профиль пользователя; project=знания и состояние проекта; decision=ключевое решение; history=сводка разговора; rejected_solution=отклонённый/брошенный подход к реализации; pitfall=урок отладки (симптом+причина+исправление); constraint=инженерное ограничение" },
+        title: { type: "string", required: true, description: "Короткое уникальное название" },
+        content: { type: "string", required: true, description: "Текст записи памяти" },
+        tags: { type: "array", items: { type: "string" }, description: "Необязательные теги" },
+        importance: { type: "integer", description: "1-5; >= порога автоматически внедряется в будущие сессии" },
+        source: { type: "string", description: "Необязательное происхождение" },
+        sensitivity: { type: "string", description: "Необязательная метка чувствительности (произвольная, например личные). Записи с одинаковым названием и разной чувствительностью остаются отдельными вместо объединения." },
+        occurred_at: { type: "string", description: "Необязательный момент ISO-8601, когда произошло запоминаемое событие (отличается от времени записи). Некорректные значения игнорируются." },
+        agent_scope: { type: "string", description: "Необязательное явное объявление области агента (issue #170): 'global' или '*' делает эту запись памяти видимой для каждого агента; любое другое значение сужает её до этой метки. Переопределяет автоматическую метку носителя для этой записи; учитывается даже при отключённой автоматической разметке областей." },
+        workspace_scope: { type: "string", description: "Необязательное явное объявление области рабочего пространства: 'global' или '*' делает эту запись памяти видимой в каждом рабочем пространстве; любое другое значение сужает её до этой метки. Переопределяет автоматическую метку носителя для этой записи; учитывается даже при отключённой автоматической разметке областей." }
       },
       output: {
         schema: {
@@ -248,8 +246,8 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
             // denied 时压根没有行可指，所以 id 缺省而不是空串：空串会让「写成功但
             // id 为空」与「根本没写」在读回执时长得一样，与 #254 验收第 2 条
             // （被拒写入可解释、不静默丢弃）相悖。
-            id: { type: "string", description: "Row id; absent when action=denied." },
-            reason: { type: "string", description: "Rejection reason when action=denied: blank | noise | sensitive." }
+            id: { type: "string", description: "ID строки; отсутствует при action=denied." },
+            reason: { type: "string", description: "Причина отклонения при action=denied: blank | noise | sensitive." }
           }
         },
         render: (_args, value) => TEXT_OUTPUT(value.action === "denied"
@@ -296,17 +294,17 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
       name: "memory_search",
       description: withToolGuide(
         "memory_search",
-        "Search the cross-session memory store for past context (solved problems, user preferences, project decisions). IMPORTANT: relevant cross-session memories are already injected into your context every turn — only call this when the injected memory block does NOT contain what you need, or you need to look something specific up. Substring-matches title/content/tags, and augments results with semantic (vector) recall + optional rerank when an embeddings provider is configured. Returns matching entries with source and timestamps."
+        "Ищет в хранилище памяти между сессиями прошлый контекст (решённые проблемы, предпочтения пользователя, решения по проекту). ВАЖНО: соответствующие записи памяти между сессиями уже внедряются в ваш контекст каждый ход — вызывайте только когда внедрённый блок памяти не содержит необходимого или нужно найти конкретное. Совпадения по подстроке в title/content/tags, а также семантический (векторный) поиск и необязательный rerank при настроенном провайдере embeddings. Возвращает подходящие записи с источником и метками времени."
       ),
       // A2 检索接线：occurred 时间窗 + 会话 scope 加成（见 execute）。
       parameters: {
-        query: { type: "string", required: true, description: "Search text; substring match over title/content/tags" },
-        limit: { type: "integer", description: "Max results (default 20)" },
-        mode: { type: "string", enum: ["auto", "keyword", "vector", "hybrid"], description: "auto (default) = keyword hits first + vector fill when enabled; keyword = text only; vector = semantic recall first (falls back to keyword); hybrid = vector leads, keyword fills remaining slots" },
-        semantic: { type: "boolean", description: "Shorthand: enable semantic (vector) recall (same as mode=vector when true)" },
-        rerank: { type: "boolean", description: "Run cross-encoder rerank over candidates when a local reranker is configured (default true)" },
-        occurred_from: { type: "string", description: "Optional ISO date/timestamp lower bound on when the remembered event happened (occurred_at, falling back to created_at). Date-only values are inclusive from that day's 00:00Z." },
-        occurred_to: { type: "string", description: "Optional ISO date/timestamp upper bound on occurred_at. Date-only values are inclusive through that day's 23:59:59.999Z." }
+        query: { type: "string", required: true, description: "Текст поиска; совпадение по подстроке в title/content/tags" },
+        limit: { type: "integer", description: "Максимум результатов (по умолчанию 20)" },
+        mode: { type: "string", enum: ["auto", "keyword", "vector", "hybrid"], description: "auto (по умолчанию) = сначала keyword, затем векторное дополнение при включении; keyword = только текст; vector = сначала семантическое вспоминание (при неудаче keyword); hybrid = вектор ведущий, keyword заполняет оставшиеся slots" },
+        semantic: { type: "boolean", description: "Сокращение: включить семантическое (векторное) вспоминание (то же, что mode=vector при true)" },
+        rerank: { type: "boolean", description: "Запустить rerank cross-encoder по кандидатам, если настроен локальный reranker (по умолчанию true)" },
+        occurred_from: { type: "string", description: "Необязательная нижняя граница ISO даты/времени, когда произошло запоминаемое событие (occurred_at, при отсутствии created_at). Значения только с датой включают весь этот день с 00:00Z." },
+        occurred_to: { type: "string", description: "Необязательная верхняя граница occurred_at. Значения только с датой включают весь этот день до 23:59:59.999Z." }
       },
       output: {
         schema: {
@@ -353,15 +351,15 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
 
     defineTool({
       name: "memory_list",
-      description: "List memory entries by type, high-importance first, then newest, paginated. Set include_archived=true to also list archived (hidden) entries so they can be located and restored.",
+      description: "Список записей памяти по типу: сначала с высокой важностью, затем новые, с пагинацией. Установите include_archived=true, чтобы также включить архивные (скрытые) записи, чтобы их можно было найти и восстановить.",
       parameters: {
-        type: { type: "string", enum: ["preference", "project", "decision", "history", "rejected_solution", "pitfall", "constraint", "document"], description: "Filter by type; omit for all. 'document' (#230) = agent-registered document pointer rows" },
-        limit: { type: "integer", description: "Page size (default 50)" },
-        offset: { type: "integer", description: "Page offset (default 0)" },
-        include_archived: { type: "boolean", description: "Include archived (hidden) entries so they can be found and restored (default false)" },
-        occurred_from: { type: "string", description: "Optional ISO date/timestamp lower bound on when the remembered event happened (occurred_at, falling back to created_at). Date-only values are inclusive from that day's 00:00Z." },
-        occurred_to: { type: "string", description: "Optional ISO date/timestamp upper bound on occurred_at. Date-only values are inclusive through that day's 23:59:59.999Z." },
-        workspace_scope: { type: "string", description: "Optional: list only entries belonging to exactly this workspace label (exact match, any scope source). This is a picker filter, not a visibility gate — it does NOT widen what strictScope hides." }
+        type: { type: "string", enum: ["preference", "project", "decision", "history", "rejected_solution", "pitfall", "constraint", "document"], description: "Фильтр по типу; опустите для всех. 'document' (#230) = строки-указатели на документы, зарегистрированные агентом" },
+        limit: { type: "integer", description: "Размер страницы (по умолчанию 50)" },
+        offset: { type: "integer", description: "Смещение страницы (по умолчанию 0)" },
+        include_archived: { type: "boolean", description: "Включить архивные (скрытые) записи, чтобы их можно было найти и восстановить (по умолчанию false)" },
+        occurred_from: { type: "string", description: "Необязательная нижняя граница ISO даты/времени, когда произошло запоминаемое событие (occurred_at, при отсутствии created_at). Значения только с датой включают весь этот день с 00:00Z." },
+        occurred_to: { type: "string", description: "Необязательная верхняя граница occurred_at. Значения только с датой включают весь этот день до 23:59:59.999Z." },
+        workspace_scope: { type: "string", description: "Необязательно: список только записей, принадлежащих точно этой метке рабочего пространства (точное совпадение, любой источник области). Это фильтр выбора, а не ограничение видимости — он НЕ расширяет то, что скрывает strictScope." }
       },
       output: {
         schema: {
@@ -416,9 +414,9 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
 
     defineTool({
       name: "memory_get",
-      description: "Fetch one memory entry by ID and return its full content as text. Use after memory_list to read a specific entry.",
+      description: "Получить одну запись памяти по ID и вернуть её полное содержимое как текст. Используйте после memory_list для чтения конкретной записи.",
       parameters: {
-        id: { type: "string", required: true, description: "Memory id" }
+        id: { type: "string", required: true, description: "ID записи памяти" }
       },
       output: {
         schema: {
@@ -454,9 +452,9 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
 
     defineTool({
       name: "memory_update",
-      description: "Modify an existing memory entry (title, content, type, tags, importance).",
+      description: "Изменить существующую запись памяти (название, содержимое, тип, теги, важность).",
       parameters: {
-        id: { type: "string", required: true, description: "Memory id" },
+        id: { type: "string", required: true, description: "ID записи памяти" },
         title: { type: "string" },
         content: { type: "string" },
         // document 不在此列（#230）：type 不许改入 document——既有 document 行
@@ -464,9 +462,9 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
         type: { type: "string", enum: ["preference", "project", "decision", "history", "rejected_solution", "pitfall", "constraint"] },
         tags: { type: "array", items: { type: "string" } },
         importance: { type: "integer", description: "1-5" },
-        reason: { type: "string", description: "Optional context for the correction (what the user actually said/wanted), recorded for reflection" },
-        agent_scope: { type: "string", description: "Optional explicit agent-scope correction (issue #170): 'global' or '*' widens visibility to every agent; any other value narrows it to that label. Omit to keep the current agent scope. Recorded as an explicit scope decision (audited)." },
-        workspace_scope: { type: "string", description: "Optional explicit workspace-scope correction: 'global' or '*' widens visibility to every workspace; any other value narrows it to that label. Omit to keep the current workspace scope. Recorded as an explicit scope decision (audited)." }
+        reason: { type: "string", description: "Необязательный контекст исправления (что пользователь фактически сказал/хотел), записывается для размышления" },
+        agent_scope: { type: "string", description: "Необязательное явное исправление области агента (issue #170): 'global' или '*' расширяет видимость для каждого агента; любое другое значение сужает её до этой метки. Опустите, чтобы сохранить текущую область агента. Записывается как явное решение об области (с аудитом)." },
+        workspace_scope: { type: "string", description: "Необязательное явное исправление области рабочего пространства: 'global' или '*' расширяет видимость для каждого рабочего пространства; любое другое значение сужает её до этой метки. Опустите, чтобы сохранить текущую область рабочего пространства. Записывается как явное решение об области (с аудитом)." }
       },
       output: {
         schema: {
@@ -513,7 +511,7 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
 
     defineTool({
       name: "memory_delete",
-      description: "Permanently delete a memory entry.",
+      description: "Безвозвратно удалить запись памяти.",
       parameters: {
         id: { type: "string", required: true }
       },
@@ -536,15 +534,10 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
     defineTool({
       name: "memory_forget",
       description:
-        "Stop a memory from being auto-injected and from appearing in searches and lists without deleting it. " +
-        "The entry stays in storage; pass forgotten: false to restore it. " +
-        "#532: suppression is per ROW - facts fused into the same entry leave visibility together. " +
-        "When the request targets one fact among several held by a row, inspect the row first (memory_get), " +
-        "split it with memory_update if needed, or say in your reply what else the suppression took down " +
-        "(docs/FORGET.md records the supersession gap behind this).",
+        "Прекратить автоматическое внедрение записи памяти и её появление в поисках и списках без удаления. Запись остаётся в хранилище; передайте forgotten: false для восстановления. #532: подавление относится к СТРОКЕ — факты, объединённые в одну запись, теряют видимость вместе. Если запрос касается одного факта среди нескольких в строке, сначала изучите строку (memory_get), при необходимости разделите её через memory_update или укажите в ответе, что ещё было затронуто подавлением (docs/FORGET.md описывает пробел замены за этим).",
       parameters: {
         id: { type: "string", required: true },
-        forgotten: { type: "boolean", description: "Suppress (true, default) or restore (false) the entry's visibility" }
+        forgotten: { type: "boolean", description: "Подавить (true, по умолчанию) или восстановить (false) видимость записи" }
       },
       output: {
         schema: {
@@ -636,14 +629,11 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
     defineTool({
       name: "memory_pin",
       description:
-        "Pin a memory so it is injected at the top of the memory block every turn, regardless of its type or how it ranks against other memories. " +
-        "Use this only when the user explicitly says an entry must always be present (a hard rule, a standing preference); it is not a way to mark something as important — importance already affects ranking. " +
-        "Pinned entries still obey forgetting, archiving, the scope gate and the two injection switches: when autoInject is off the host registers no injector at all, and when pinnedInjectBudget is 0 the pin pool is off (its default). In either case a pinned entry is not injected through the pin channel, and the receipt reports injectable: false. The receipt answers \"is the pin channel open right now\", not \"is this memory kept out of every block\": a row reported false can still be picked up by the ordinary candidate path on its own merits. " +
-        "Pass unpin: true to release it. Pin order is first-pinned-first, so the oldest pin holds its slot when the budget is tight.",
+        "Закрепить запись памяти так, чтобы она внедрялась в начало блока памяти каждый ход, независимо от типа и позиции в рейтинге относительно других записей. Используйте только когда пользователь явно говорит, что запись должна всегда присутствовать (жёсткое правило, постоянное предпочтение); это не способ отметить что-то как важное — важность уже влияет на рейтинг. Закреплённые записи подчиняются забыванию, архивированию, шлюзу области и двум переключателям внедрения: при выключенном autoInject хост вообще не регистрирует injector, а при pinnedInjectBudget=0 пул закреплений выключен (его значение по умолчанию). В любом случае закреплённая запись не внедряется через канал закрепления, и квитанция сообщает injectable: false. Квитанция отвечает на вопрос, открыт ли канал закрепления прямо сейчас, а не удерживается ли эта запись вне каждого блока: строка с false всё ещё может быть выбрана обычным путём кандидатов по собственным достоинствам. Передайте unpin: true для снятия. Порядок закрепления — первым закреплённым первым, поэтому самое старое закрепление занимает место при нехватке бюджета.",
       parameters: {
-        id: { type: "string", required: true, description: "Memory id to pin (or unpin with unpin: true)" },
-        note: { type: "string", description: "Optional short reason to keep with the pin, so a later reader knows why it is pinned" },
-        unpin: { type: "boolean", description: "true releases the pin instead of setting it" }
+        id: { type: "string", required: true, description: "ID записи памяти для закрепления (или unpin с unpin: true)" },
+        note: { type: "string", description: "Необязательная короткая причина для закрепления, чтобы позже поняли, почему запись закреплена" },
+        unpin: { type: "boolean", description: "true снимает закрепление вместо установки" }
       },
       output: {
         schema: {
@@ -726,13 +716,10 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
     defineTool({
       name: "memory_archive",
       description:
-        "Archive a memory (hide it from active lists, search, injection and dream consolidation) or restore it. " +
-        "Archived entries stay in storage and are recoverable: pass archived=false to restore, and use memory_list with " +
-        "include_archived=true to find archived entries. " +
-        "Only archive when the user asks, or an entry is clearly stale/no longer relevant — do not archive proactively mid-session to tidy up.",
+        "Архивировать запись памяти (скрыть её из активных списков, поиска, внедрения и консолидации снов) или восстановить её. Архивные записи остаются в хранилище и восстанавливаются: передайте archived=false для восстановления и используйте memory_list с include_archived=true, чтобы найти архивные записи. Архивируйте только по просьбе пользователя или когда запись явно устарела/больше не актуальна — не архивируйте заранее в середине сессии для уборки.",
       parameters: {
-        id: { type: "string", required: true, description: "Memory id" },
-        archived: { type: "boolean", description: "Archive (true, default) or restore (false) the entry" }
+        id: { type: "string", required: true, description: "ID записи памяти" },
+        archived: { type: "boolean", description: "Архив (true, по умолчанию) или восстановление (false) записи" }
       },
       output: {
         schema: {
@@ -768,15 +755,12 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
     defineTool({
       name: "set_scope_state",
       description:
-        "Press or release the reversible scope gate for one scope (issue #471): while paused, that scope's memories stay stored and unchanged but are held back from injection and dream consolidation. " +
-        "This is not deletion and not forgetting — release with state=active and everything comes back exactly as it was, which is why it is the right tool for temporarily silencing a whole work stream rather than editing memories one by one. " +
-        "dimension is agent or workspace; scope_value is the label itself, or * for that dimension's global gate. " +
-        "Both switches (scopeState.enabled/enforce) are off by default, so setting a state has no effect on injection until the user turns them on in the panel.",
+        "Нажать или снять обратимый шлюз одной области (issue #471): пока приостановлено, записи памяти этой области остаются сохранёнными и неизменными, но не внедряются и не участвуют в консолидации снов. Это не удаление и не забывание — снимите с state=active, и всё вернётся точно как было, поэтому это правильный инструмент для временного отключения целого потока работы вместо редактирования записей по одной. dimension — agent или workspace; scope_value — сама метка, или * для глобального шлюза этого измерения. Оба переключателя (scopeState.enabled/enforce) выключены по умолчанию, поэтому установка состояния не влияет на внедрение, пока пользователь не включит их на панели.",
       parameters: {
-        dimension: { type: "string", required: true, description: "Scope dimension to press: \"agent\" or \"workspace\"" },
-        scope_value: { type: "string", required: true, description: "The scope label, or \"*\" for that dimension's global gate" },
-        state: { type: "string", required: true, description: "\"paused\" presses the gate, \"active\" releases it" },
-        note: { type: "string", description: "Optional short reason, stored with the decision so the next reader knows why it was pressed" }
+        dimension: { type: "string", required: true, description: "Измерение области для нажатия: \"agent\" или \"workspace\"" },
+        scope_value: { type: "string", required: true, description: "Метка области или \"*\" для глобального шлюза этого измерения" },
+        state: { type: "string", required: true, description: "\"paused\" нажимает шлюз, \"active\" снимает его" },
+        note: { type: "string", description: "Необязательная короткая причина, хранится с решением, чтобы следующий читатель понял, почему шлюз был нажат" }
       },
       output: {
         schema: {
@@ -839,30 +823,19 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
     defineTool({
       name: "memory_register_document",
       description:
-        "Register an agent-authored document (research report, design doc, long digest) into memory as a pointer row. " +
-        "Write-ownership split: the full text stays agent-owned on disk — the pipeline never reads or rewrites it; the DB " +
-        "stores only the summary + doc_path + evidence. Validates the file exists (absolute path, non-empty regular file), " +
-        "intersects evidence with real memory ids (all-fabricated evidence is rejected; unknown ids are dropped and the row " +
-        "is tagged evidence_degraded), and dedupes: re-registering the same path or title supersedes the old row (the old " +
-        "file is never touched; content_history stays traceable), while a merely near-duplicate summary of a different " +
-        "document row is rejected — update that row instead. On success the absorbed atomic evidence rows leave the active " +
-        "face in the same transaction (recoverable, nothing deleted); constraint/preference rows and other " +
-        "document/summary rows are never auto-archived, and keep_evidence_active: true opts out. Ids this same document " +
-        "absorbed on an earlier version still count as its evidence, so re-registering a new version is not read as " +
-        "fabricated evidence. Use for 'where is the conclusion doc for this project?' " +
-        "lookups; atomic facts still go to memory_save.",
+        "Зарегистрировать документ, созданный агентом (отчёт о исследовании, дизайн-документ, длинную сводку), в памяти как строку-указатель. Разделение прав на запись: полный текст остаётся на диске за агентом — pipeline никогда не читает и не перезаписывает его; БД хранит только summary + doc_path + evidence. Проверяет существование файла (абсолютный путь, непустой обычный файл), сопоставляет evidence с реальными ID памяти (все выдуманные evidence отклоняются; неизвестные ID отбрасываются, а строка помечается evidence_degraded), и выполняет дедупликацию: повторная регистрация того же path или title заменяет старую строку (старый файл никогда не трогается; content_history остаётся отслеживаемой), а лишьпочти дубликат summary другой строки документа отклоняется — обновите ту строку вместо этого. При успехе поглощённые атомарные строки evidence убираются из активного лица в той же транзакции (обратимо, ничего не удаляется); строки constraint/preference и другие строки document/summary никогда не архивируются автоматически, а keep_evidence_active: true отключает это. ID, поглощённые этим же документом в более ранней версии, всё ещё считаются его evidence, поэтому регистрация новой версии не читается как выдуманные доказательства. Используйте для запросов 'где документ с выводом для этого проекта?'; атомарные факты всё ещё идут в memory_save.",
       parameters: {
-        path: { type: "string", required: true, description: "Absolute path of the document file (~ is expanded); must already exist as a non-empty regular file. The full text stays agent-owned — this pipeline never touches it." },
-        title: { type: "string", required: true, description: "Short unique title (English recommended: it is the cross-language stable dedupe/supersede key)" },
-        summary: { type: "string", required: true, description: "One-paragraph summary stored in the DB and used for injection (any language)" },
-        tags: { type: "array", items: { type: "string" }, description: "Optional tags (English recommended)" },
-        importance: { type: "integer", description: "1-5 (default 3); the summary row injects at the next-priority tier within documentInjectBudget when importance >= threshold" },
-        evidence: { type: "array", items: { type: "string" }, description: "Memory ids this document is grounded in (atomic facts, not other pointer rows); each is verified against the store — fabricated evidence is rejected, unknown/archived ids are dropped and the row is tagged evidence_degraded, except ids this same document absorbed on an earlier version, which stay its evidence. On success the absorbed atomic rows leave the active face unless keep_evidence_active is true." },
-        keep_evidence_active: { type: "boolean", description: "Opt out of archiving the evidence rows absorbed by this document. Default false: after a successful registration the absorbed atomic rows leave the active face (recoverable, nothing deleted; constraint/preference rows and other document/summary rows are never auto-archived)." },
-        source: { type: "string", description: "Optional provenance" },
-        sensitivity: { type: "string", description: "Optional sensitivity label (free-form, e.g. personal). Part of the supersede matching key — same path/title with a different sensitivity stays a separate document." },
-        agent_scope: { type: "string", description: "Optional explicit agent-scope declaration (issue #170): 'global' or '*' makes this document visible to every agent; any other value narrows it to that label. Overrides the automatic carrier label for this write; honored even when automatic scope labeling is disabled." },
-        workspace_scope: { type: "string", description: "Optional explicit workspace-scope declaration (issue #170): 'global' or '*' makes this document visible in every workspace; any other value narrows it to that label. Overrides the automatic carrier label for this write; honored even when automatic scope labeling is disabled." }
+        path: { type: "string", required: true, description: "Абсолютный путь к файлу документа (~ раскрывается); файл уже должен существовать как непустой обычный файл. Полный текст принадлежит агенту — этот pipeline его не касается." },
+        title: { type: "string", required: true, description: "Короткое уникальное название (рекомендуется английский: стабильный ключ дедупликации/суперседа между языками)" },
+        summary: { type: "string", required: true, description: "Одноабзацная сводка, хранится в БД и используется для внедрения (на любом языке)" },
+        tags: { type: "array", items: { type: "string" }, description: "Необязательные теги (рекомендуется английский)" },
+        importance: { type: "integer", description: "1-5 (по умолчанию 3); строка сводки внедряется на следующем приоритетном уровне в пределах documentInjectBudget, если важность >= порога" },
+        evidence: { type: "array", items: { type: "string" }, description: "ID памяти, на которые опирается этот документ (атомарные факты, не другие строки-указатели); каждый проверяется по хранилищу — выдуманные evidence отклоняются, неизвестные/архивные ID отбрасываются, а строка помечается evidence_degraded, кроме ID, поглощённых этим же документом в более ранней версии, которые остаются его evidence. При успехе поглощённые атомарные строки убираются из активного лица, если keep_evidence_active не true." },
+        keep_evidence_active: { type: "boolean", description: "Отказ от архивирования строк evidence, поглощённых этим документом. По умолчанию false: после успешной регистрации поглощённые атомарные строки убираются из активного лица (обратимо, ничего не удаляется); строки constraint/preference и другие строки document/summary никогда не архивируются автоматически." },
+        source: { type: "string", description: "Необязательное происхождение" },
+        sensitivity: { type: "string", description: "Необязательная метка чувствительности (произвольная, например личные). Является частью ключа совпадения для суперседа — одинаковые path/title с разной чувствительностью остаются отдельными документами." },
+        agent_scope: { type: "string", description: "Необязательное явное объявление области агента (issue #170): 'global' или '*' делает этот документ видимым для каждого агента; любое другое значение сужает его до этой метки. Переопределяет автоматическую метку носителя для этой записи; учитывается даже при отключённой автоматической разметке областей." },
+        workspace_scope: { type: "string", description: "Необязательное явное объявление области рабочего пространства: 'global' или '*' делает этот документ видимым в каждом рабочем пространстве; любое другое значение сужает его до этой метки. Переопределяет автоматическую метку носителя для этой записи; учитывается даже при отключённой автоматической разметке областей." }
       },
       output: {
         schema: {
@@ -940,16 +913,9 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
     defineTool({
       name: "memory_organize",
       description:
-        "Close out a stretch of work: compare candidate memories against the store first, then land only what you decide to keep. " +
-        "Two steps through one tool. mode=dryRun (default) takes `candidates` and answers one verdict per candidate — exact / near / new — with the " +
-        "matched row when there is one; it writes NO memories, only an audit receipt. mode=apply takes that report's `run_id` plus one decision per " +
-        "candidate (save | discard) and may archive a row the report flagged as superseded (action=archive with that matched id). " +
-        "apply is rejected without a real run_id, and a report can be applied only once: candidates that were never compared cannot be written, and " +
-        "a row the report never matched cannot be archived. Discard keeps a candidate out and deletes nothing; archive is recoverable and never " +
-        "physically removes a row. This tool exists only when organizeEnabled is on (off by default, and off in lightweight mode) — if it is missing " +
-        "from your tool list the user has not enabled it. For a single write use memory_save instead.",
+        "Завершить отрезок работы: сначала сравнитекандидаты памяти с хранилищем, затем зафиксируйте только то, что решили оставить. Два шага через один инструмент. mode=dryRun (по умолчанию) принимает `candidates` и возвращает один вердикт на кандидата — exact / near / new — с совпавшей строкой, если она есть; он НЕ пишет memories, только audit receipt. mode=apply принимает `run_id` этого отчёта плюс одно решение на кандидата (save | discard) и может заархивировать строку, которую отчёт отметил как superseded (action=archive с этим совпавшим id). apply отклоняется без реального run_id, а отчёт можно применить только один раз: кандидаты, которые никогда не сравнивались, нельзя записать, а строку, которую отчёт никогда не сопоставил, нельзя заархивировать. Discard удерживает кандидата вне записи и ничего не удаляет; archive обратим и никогда физически не удаляет строку. Этот инструмент существует только при включённом organizeEnabled (выключен по умолчанию и в лёгком режиме) — если его нет в списке инструментов, пользователь не включал его. Для одиночной записи используйте memory_save вместо этого.",
       parameters: {
-        mode: { type: "string", description: '"dryRun" (default: compare and report, writes nothing) or "apply" (land the decisions of a reported dryRun)' },
+        mode: { type: "string", description: "\"dryRun\" (по умолчанию: сравнить и сообщить, ничего не записывает) или \"apply\" (зафиксировать решения отчётного dryRun)" },
         candidates: {
           type: "array",
           // 宿主强制的 JSON Schema 子集要求 object 显式声明 additionalProperties，
@@ -959,35 +925,35 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
             type: "object",
             additionalProperties: false,
             properties: {
-              type: { type: "string", required: true, description: "Memory type (project / preference / constraint / ... ; 'document' is rejected here — it is minted by memory_register_document)" },
-              title: { type: "string", required: true, description: "Short stable title — part of the dedupe key (type + title + scope)" },
-              content: { type: "string", required: true, description: "The body that would be stored" },
-              importance: { type: "integer", description: "1-5 (default 3)" },
-              tags: { type: "array", items: { type: "string" }, description: "Optional tags" },
-              sensitivity: { type: "string", description: "Optional per-candidate sensitivity, overriding the payload-level default" },
-              agent_scope: { type: "string", description: "Optional per-candidate agent scope, overriding the payload-level default" },
-              workspace_scope: { type: "string", description: "Optional per-candidate workspace scope, overriding the payload-level default" }
+              type: { type: "string", required: true, description: "Тип памяти (project / preference / constraint / ... ; 'document' здесь отклоняется — он создаётся memory_register_document)" },
+              title: { type: "string", required: true, description: "Короткое стабильное название — часть ключа дедупликации (type + title + scope)" },
+              content: { type: "string", required: true, description: "Текст, который будет сохранён" },
+              importance: { type: "integer", description: "1-5 (по умолчанию 3)" },
+              tags: { type: "array", items: { type: "string" }, description: "Необязательные теги" },
+              sensitivity: { type: "string", description: "Необязательная чувствительность для кандидата, переопределяющая значение по умолчанию для payload" },
+              agent_scope: { type: "string", description: "Необязательная область агента для кандидата, переопределяющая значение по умолчанию для payload" },
+              workspace_scope: { type: "string", description: "Необязательная область рабочего пространства для кандидата, переопределяющая значение по умолчанию для payload" }
             }
           },
-          description: "dryRun only: candidates to compare (hard cap 50 per call — this is for closing out a work stretch, not bulk import). Candidates missing type/title/content, or of type document, come back in `skipped`."
+          description: "Только dryRun: кандидаты для сравнения (жёсткий лимит 50 на вызов — это для завершения отрезка работы, не массового импорта). Кандидаты без type/title/content или типа document возвращаются в `skipped`."
         },
-        run_id: { type: "string", description: "apply only: the run_id returned by the dryRun report you are acting on" },
+        run_id: { type: "string", description: "Только apply: run_id, возвращённый отчётом dryRun, с которым вы работаете" },
         decisions: {
           type: "array",
           items: {
             type: "object",
             additionalProperties: false,
             properties: {
-              action: { type: "string", required: true, enum: ["save", "discard", "archive"], description: 'save writes the candidate at `index` through the normal dedupe path (an existing row with the same key is merged, not duplicated); discard keeps it out and deletes nothing; archive hides the row at `id` (recoverable, and only legal for a row this report matched)' },
-              index: { type: "integer", description: "save | discard: the candidate index from the dryRun report" },
-              id: { type: "string", description: "archive: id of the matched row to archive" }
+              action: { type: "string", required: true, enum: ["save", "discard", "archive"], description: "save записывает кандидата по `index` через обычный путь дедупликации (существующая строка с тем же ключом объединяется, а не дублируется); discard удерживает его вне записи и ничего не удаляет; archive скрывает строку по `id` (обратимо, и только законно для строки, которую сопоставил этот отчёт)" },
+              index: { type: "integer", description: "save | discard: индекс кандидата из отчёта dryRun" },
+              id: { type: "string", description: "archive: id сопоставленной строки для архивирования" }
             }
           },
-          description: "apply only: one entry per candidate you judged. Entries whose index the dryRun never accepted are reported in `skipped`."
+          description: "Только apply: одна запись на каждого оценённого кандидата. Записи с индексами, которые dryRun никогда не принял, сообщаются в `skipped`."
         },
-        sensitivity: { type: "string", description: "dryRun only: payload-level default sensitivity label for candidates that do not set their own (also the scope dimension the comparison runs within)" },
-        agent_scope: { type: "string", description: "dryRun only: payload-level default agent scope for candidates that do not set their own. 'global' or '*' widens visibility to every agent; any other value narrows it. Defaults to this session's auto-stamped agent label when scope labeling is on (same rule as memory_save)." },
-        workspace_scope: { type: "string", description: "dryRun only: payload-level default workspace scope for candidates that do not set their own. 'global' or '*' widens visibility to every workspace; any other value narrows it. Defaults to this session's auto-stamped workspace label when scope labeling is on." }
+        sensitivity: { type: "string", description: "Только dryRun: метка чувствительности по умолчанию для payload для кандидатов, не задающих свою (также измерение области, в пределах которого идёт сравнение)" },
+        agent_scope: { type: "string", description: "Только dryRun: область агента по умолчанию для payload для кандидатов, не задающих свою. 'global' или '*' расширяет видимость для каждого агента; любое другое значение сужает её. По умолчанию используется автоматическая метка агента этой сессии при включённой разметке областей (то же правило, что memory_save)." },
+        workspace_scope: { type: "string", description: "Только dryRun: область рабочего пространства по умолчанию для payload для кандидатов, не задающих свою. 'global' или '*' расширяет видимость для каждого рабочего пространства; любое другое значение сужает её. По умолчанию используется автоматическая метка рабочего пространства этой сессии при включённой разметке областей." }
       },
       output: {
         schema: {
@@ -1173,19 +1139,10 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
     defineTool({
       name: "memory_runtime",
       description:
-        "Inspect or provision the LOCAL inference runtime that dsh-mneme's local (offline) embedding and rerank need: " +
-        "the transformers + onnxruntime dependency closure, hundreds of MB unpacked. It is deliberately NOT a default " +
-        "dependency — mneme's core stays lightweight and local vectorization is opt-in — so this tool is the hook that " +
-        "makes the heavy capability available on demand. Use action=status first: it is read-only and reports whether " +
-        "the runtime is ready plus what provisioning would cost. action=provision tries, in order: (1) adopting an " +
-        "existing copy from this profile's node_modules (no network; hardlinked when on the same volume, so no extra " +
-        "disk), (2) a configured local .tgz directory, (3) downloading from the npm registry against a pinned manifest, " +
-        "verifying every tarball's sha512. Provisioning can transfer tens to hundreds of MB and take minutes: unless " +
-        "the user has already asked for local vectorization, tell them that cost before calling it. action=verify loads " +
-        "the runtime and runs one real inference (strictly offline, so the model must already be cached).",
+        "Изучить или подготовить ЛОКАЛЬНЫЙ рантайм вывода, необходимый локальному (offline) embedding и rerank dsh-mneme: зависимостный closure transformers + onnxruntime, сотни МБ после распаковки. Это намеренно НЕ зависимость по умолчанию — ядро mneme остаётся лёгким, а локальная векторизация включается по выбору, поэтому этот инструмент открывает тяжёлую возможность по запросу. Сначала используйте action=status: только чтение, сообщает, готов ли рантайм, и какова бы была стоимость provisioning. action=provision пытается по порядку: (1) адоптацию существующей копии из node_modules этого профиля (без сети; hardlink при том же томе, поэтому без extra диска), (2) настроенного локального каталога .tgz, (3) загрузки из npm registry по закреплённому manifest с проверкой sha512 каждого tarball. Provisioning может передать десятки-сотни МБ и занять минуты: если пользователь ещё не просил локальную векторизацию, сообщите ему об этом перед вызовом. action=verify загружает рантайм и выполняет один реальный вывод (строго offline, поэтому модель должна быть уже в кеш).",
       parameters: {
-        action: { type: "string", enum: ["status", "provision", "verify"], required: true, description: "status = read-only; provision = fetch/adopt the runtime; verify = run one real inference" },
-        overwrite: { type: "boolean", description: "provision only: replace an existing payload (use when repairing a broken one)" }
+        action: { type: "string", enum: ["status", "provision", "verify"], required: true, description: "status = только чтение; provision = загрузить/адоптировать рантайм; verify = выполнить один реальный вывод" },
+        overwrite: { type: "boolean", description: "Только provision: заменить существующий payload (используйте при repair повреждённого)" }
       },
       output: {
         schema: {
@@ -1290,9 +1247,9 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
     // 派生内容，无痕会话里被一并关掉是保守取向，可接受。
     defineTool({
       name: "choro_module_map",
-      description: "Show the chorography module map of a registered repository: module list (slug, title, file count, status) and cross-module dependency edges. Read-only. Use it to orient yourself in a codebase before reading pages; requires the user to have enabled chorography and generated the wiki (T0 skeleton).",
+      description: "Показать карту модулей хорографии зарегистрированного репозитория: список модулей (slug, title, число файлов, статус) и связи зависимостей между модулями. Только чтение. Используйте для ориентации в кодовой базе перед чтением страниц; требует, чтобы пользователь включил хорографию и создал wiki (скелет T0).",
       parameters: {
-        repo: { type: "string", description: "Repository id or display name; omit when exactly one repository is registered" }
+        repo: { type: "string", description: "ID или отображаемое имя репозитория; опустите, когда зарегистрирован ровно один репозиторий" }
       },
       output: {
         schema: {
@@ -1323,10 +1280,10 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
 
     defineTool({
       name: "choro_read_page",
-      description: "Read one chorography wiki page (module skeleton: file list, entries, internal/external dependencies) of a registered repository by slug. Use choro_module_map first to learn the slugs. Read-only.",
+      description: "Прочитать одну страницу wiki хорографии (скелет модуля: список файлов, записи, внутренние/внешние зависимости) зарегистрированного репозитория по slug. Сначала используйте choro_module_map, чтобы узнать slugs. Только чтение.",
       parameters: {
-        slug: { type: "string", description: "Page slug as listed by choro_module_map" },
-        repo: { type: "string", description: "Repository id or display name; omit when exactly one repository is registered" }
+        slug: { type: "string", description: "Slug страницы, перечисленный by choro_module_map" },
+        repo: { type: "string", description: "ID или отображаемое имя репозитория; опустите, когда зарегистрирован ровно один репозиторий" }
       },
       output: {
         schema: {
@@ -1357,12 +1314,12 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
 
     defineTool({
       name: "choro_search",
-      description: "Keyword search over a repository's chorography wiki pages. Returns matching sections with page slug, section title, line number and excerpt (case-insensitive substring; matches frontmatter too — sections let you tell metadata hits from body hits). Read-only.",
+      description: "Поисковое запросы по страницам wiki хорографии репозитория. Возвращает подходящие разделы со slug страницы, названием раздела, номером строки и excerpt (case-insensitive substring; совпадения в frontmatter тоже — разделы позволяют отличать метаданные от тела). Только чтение.",
       parameters: {
-        query: { type: "string", description: "Keyword substring to search for" },
-        repo: { type: "string", description: "Repository id or display name; omit when exactly one repository is registered" },
-        module: { type: "string", description: "Restrict to one module slug" },
-        limit: { type: "integer", description: "Max hits (default 20, cap 100)" }
+        query: { type: "string", description: "Подстрока ключевого слова для поиска" },
+        repo: { type: "string", description: "ID или отображаемое имя репозитория; опустите, когда зарегистрирован ровно один репозиторий" },
+        module: { type: "string", description: "Ограничить одним slug модуля" },
+        limit: { type: "integer", description: "Максимум совпадений (по умолчанию 20, лимит 100)" }
       },
       output: {
         schema: {
@@ -1370,7 +1327,7 @@ export function createTools(ctx, service, config, embedder, sessionGate = null, 
           additionalProperties: false,
           properties: {
             hits: { type: "array", required: true, items: { type: "object", additionalProperties: true } },
-            unreadablePages: { type: "array", items: { type: "string" }, description: "Page slugs that could not be read during the search" }
+            unreadablePages: { type: "array", items: { type: "string" }, description: "Slug страниц, которые не удалось прочитать во время поиска" }
           }
         },
         render: (_args, value) => {

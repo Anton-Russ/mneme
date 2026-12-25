@@ -78,7 +78,8 @@
     "v": 1,
     "title": {
       "zh": "记忆库",
-      "en": "Memory"
+      "en": "Memory",
+      "ru": "Память"
     },
     "icon": "book",
     "contributes": {
@@ -87,7 +88,8 @@
           "id": "mneme",
           "title": {
             "zh": "记忆库",
-            "en": "Memory"
+            "en": "Memory",
+            "ru": "Память"
           },
           "icon": "book",
           "placement": [

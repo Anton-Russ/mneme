@@ -15,7 +15,7 @@ export const Config = z.object({
   // 记忆语言：生成记忆、注入标题与后台 LLM 提示词所用语言；'zh'（默认，
   // 行为不变）/ 'en'。启动时读入，切换后重启生效。
   language: z.union([z.const("zh"), z.const("en")]).default("zh")
-    .description("记忆语言：生成的记忆条目、注入标题与后台 LLM 提示词所用语言（zh=默认中文，en=英文）。"),
+    .description("Язык памяти: язык, на котором создаются записи памяти, заголовки внедрения и фоновые промпты LLM (zh — китайский по умолчанию, en — английский)."),
   // 库目录。留空 = 由 src/paths.js 解析：MNEME_HOME（或 DSH_MNEME_HOME）下的
   // memory/；存量用户若旧目录 ~/.dsh/memory 里已有 memory.db，会继续用旧的（不换空库）。
   // 显式给了值就完全按这个值走（前导 ~ 会展开）。
@@ -317,8 +317,8 @@ export const Config = z.object({
   //     reasoning effort —— 即使去掉 effort 重试，harness 的 defaultEffort 也会顶上来
   //     再次拒绝（UNSUPPORTED_REASONING_EFFORT），插件 fallback 无法绕开。
   //     选用时建议配 dreamReasoningEffort 并实测；不行就换非思考模型。
-  dreamProvider: z.string().description("记忆巩固专用模型的服务商（settings「巩固模型」）。巩固反复失败时，优先改用官方非思考模型的服务商（如 deepseek / glm）。"),
-  dreamModel: z.string().description("记忆巩固专用模型。建议选非思考模型（如 deepseek-chat、glm-5-2 类）：思考模型可能烧光 token 预算返回空体，导致巩固失败（UNSUPPORTED_REASONING_EFFORT）。"),
+  dreamProvider: z.string().description("Провайдер модели для консолидации памяти (в настройках — «Модель консолидации»). Если консолидация раз за разом не удаётся, сначала переключитесь на провайдера с официальной нерассуждающей моделью (например, deepseek / glm)."),
+  dreamModel: z.string().description("Модель для консолидации памяти. Рекомендуется нерассуждающая модель (например, deepseek-chat, glm-5-2): рассуждающая модель может израсходовать весь бюджет токенов и вернуть пустой ответ, из-за чего консолидация завершится ошибкой (UNSUPPORTED_REASONING_EFFORT)."),
   // Issue #135 建议 3：#9 只抬了 max（8192→131072），default 停在 32768。思考型
   // 模型的推理与正文共享该预算，effort 未压低时 32768 恰好被推理烧光 → 空体
   // （"no json array in llm output"，报告实测 146 轮因此失败）。默认抬到上限，
@@ -377,7 +377,7 @@ export const Config = z.object({
     z.const("medium"),
     z.const("high"),
     z.const("none")
-  ]).description("巩固模型的推理档位：未配置 = 自动取模型支持的最低档（避免思考模型用自带默认档烧光预算返回空体，#135）；显式 'none' = 不发送字段、用服务商自带默认；off/low/medium/high 原样传递。模型不支持的值会自动换用其支持的档位（v0.7.26+）。"),
+  ]).description("Уровень рассуждений для модели консолидации: не задан — автоматически выбирается минимальный поддерживаемый моделью уровень (чтобы рассуждающая модель не израсходовала весь бюджет и не вернула пустой ответ, #135); явное 'none' — поле не отправляется, используется значение провайдера по умолчанию; off/low/medium/high передаются как есть. Неподдерживаемые моделью значения автоматически заменяются на поддерживаемый уровень (v0.7.26+)."),
   // 滑动窗口上限（v0.4.4）：autoDream 每次只对最近 dreamMaxSnapshotSize 条
   // 记忆做 consolidation。大记忆量下全量快照会把 LLM 输入撑爆（636 记忆 →
   // 677 "missing" errors、applied=0），窗口外的旧记忆不进 snapshot。
@@ -413,8 +413,8 @@ export const Config = z.object({
   // dreamProvider 指向小 ctx 模型时总览当场 CONTEXT_WINDOW_EXCEEDED（实测 120,969
   // tokens > 32,768），指向大 ctx 模型则 consolidate 的卸载收益归零。未配置 = 回落
   // dream 路由，行为逐字节不变。
-  dreamSummaryProvider: z.string().default("").description("记忆总览（dream_summarize）专用模型服务商，留空用巩固模型。总览输入为全库（或 dreamSummaryMaxInputs 上限），ctx 需求远大于 consolidation，建议大 ctx 模型（issue #258）。"),
-  dreamSummaryModel: z.string().default("").description("记忆总览（dream_summarize）专用模型，留空用巩固模型；总览输入随库增长，建议大 ctx 非思考模型（issue #258）。"),
+  dreamSummaryProvider: z.string().default("").description("Провайдер модели для обзора памяти (dream_summarize); если пусто — используется модель консолидации. Входные данные обзора — вся база (или до dreamSummaryMaxInputs), поэтому требуемый контекст намного больше, чем при консолидации; рекомендуется модель с большим контекстом (issue #258)."),
+  dreamSummaryModel: z.string().default("").description("Модель для обзора памяти (dream_summarize); если пусто — используется модель консолидации. Объём входных данных обзора растёт вместе с базой, поэтому рекомендуется нерассуждающая модель с большим контекстом (issue #258)."),
   // Issue #258：总览输入条数硬上限。0 = 不设上限（历史行为，库增长可能撑爆小
   // ctx 模型）；>0 时按 updated_at 倒序保留最新的 N 条（与 consolidate 窗口同一
   // 排序口径）。总览是常驻叙述而非逐条巩固，限输入只影响口径脚注里的条数。
@@ -863,8 +863,8 @@ export const Config = z.object({
   affectiveInjectEnabled: z.boolean().default(false),
   // Optional LLM route override for sleep's bulk passes (empty = use dream
   // route / agent default model).
-  sleepProvider: z.string().default("").description("sleep 深维护专用模型服务商，留空用巩固模型或当前模型。"),
-  sleepModel: z.string().default("").description("sleep 深维护专用模型，留空用巩固模型或当前模型；建议同巩固模型选非思考模型。"),
+  sleepProvider: z.string().default("").description("Провайдер модели для глубокого обслуживания sleep; если пусто — используется модель консолидации или текущая модель."),
+  sleepModel: z.string().default("").description("Модель для глубокого обслуживания sleep; если пусто — используется модель консолидации или текущая модель; рекомендуется, как и для консолидации, выбрать нерассуждающую модель."),
   // Pass-through reasoning effort for sleep's LLM passes, same semantics as
   // dreamReasoningEffort (Issue #135 建议 4/5): unset resolves to the lowest
   // effort the model declares; explicit 'none' omits the field; off/low/
@@ -875,7 +875,7 @@ export const Config = z.object({
     z.const("medium"),
     z.const("high"),
     z.const("none")
-  ]).description("同 dreamReasoningEffort：sleep 各阶段 LLM 的推理档位，未配置 = 自动取模型支持的最低档；显式 'none' = 不发送字段、用服务商自带默认。"),
+  ]).description("То же, что dreamReasoningEffort: уровень рассуждений LLM на этапах sleep; не задан — автоматически выбирается минимальный поддерживаемый уровень; явное 'none' — поле не отправляется, используется значение провайдера по умолчанию."),
   // Pass-through reasoning effort for the distill (summarize) LLM call
   // (issue #315). Mirrors entityExtractionReasoning rather than dream: the
   // default 'none' omits the field entirely (provider default), so current
@@ -892,13 +892,13 @@ export const Config = z.object({
     z.const("medium"),
     z.const("high"),
     z.const("none")
-  ]).default("none").description("蒸馏（会话总结提炼）LLM 的推理档位：默认 'none' = 不发送字段、用服务商自带默认；off/low/medium/high 原样传递，被模型拒收时自动去掉字段重试一次（与巩固/睡眠同款降级，#315）。思考型模型建议 off/low，避免推理烧光输出预算。"),
+  ]).default("none").description("Уровень рассуждений LLM для дистилляции (сжатия итогов сессии): по умолчанию 'none' — поле не отправляется, используется значение провайдера по умолчанию; off/low/medium/high передаются как есть, а при отклонении моделью поле автоматически убирается и запрос повторяется один раз (та же деградация, что для консолидации и sleep, #315). Для рассуждающих моделей рекомендуются off/low, чтобы не израсходовать весь бюджет вывода."),
   // Issue #257：sleep 冲突/模式两阶段的输出预算（原硬编码 2048）。实测默认档
   // 每对裁决约 90 token、24 对 2097——2048 恰好压在边界（53 次运行 48 败）；
   // full 档六分支实测约 290 token/对、24 对 6967，2048 必然截断。默认 8192
   // 覆盖实测峰值（候选对按「每记忆至多一对」去重，饱和在 ~25 对、不随库无限
   // 增长）；流式计费按实际用量，不按上限。
-  sleepMaxTokens: z.natural().min(256).max(131072).default(8192).description("sleep 冲突消解与模式发现阶段的 LLM 输出预算上限（token）。原为硬编码 2048，sleepActionSet=full 实测需约 7000 导致裁决被截断而整轮失败；流式计费按实际用量，调大不增加成本。"),
+  sleepMaxTokens: z.natural().min(256).max(131072).default(8192).description("Верхний предел бюджета вывода LLM на этапах разрешения конфликтов и поиска паттернов в sleep (в токенах). Раньше было жёстко задано 2048; на практике при sleepActionSet=full требуется около 7000, из-за чего решение обрезалось и весь цикл завершался ошибкой; потоковая тарификация идёт по фактическому использованию, поэтому увеличение лимита не увеличивает затраты."),
 
   // Issue #529：冲突阶段此前没有任何输入侧预算——同 scope 的全部相似对被一次性
   // 拼进一个 prompt，实测单请求 163,054 输入 token（服务端 --ctx-size 163,840，
@@ -910,11 +910,11 @@ export const Config = z.object({
   // 引入的差异"）。取 12 是因为实测单对约 112~168 输入 token、12 对落在
   // 1.5K~2K 区间，远低于任何服务商的上下文窗口，也不至于让 LLM 在长清单里
   // 走神。
-  sleepConflictMaxPairs: z.natural().min(0).max(500).default(12).description("sleep 冲突阶段每批送给 LLM 的候选对上限（0 = 不设上限，回退旧的一次性全送）。实测单对约 112~168 输入 token，默认 12 对约 1.5K~2K。"),
+  sleepConflictMaxPairs: z.natural().min(0).max(500).default(12).description("Максимум пар-кандидатов, отправляемых LLM за один пакет на этапе разрешения конфликтов sleep (0 — без ограничения, возврат к прежней отправке всех пар сразу). На практике одна пара занимает около 112–168 входных токенов; по умолчанию 12 пар — это примерно 1,5–2 тыс."),
   // 每轮总上限：分批之后仍要有个总闸，否则一个 449 对的池子会拆成 38 批、
   // 每批一次 LLM 往返，单轮跑上几小时（本身也没比撞墙好）。0 = 不设上限。
   // 未入选的对不是"被丢弃"——它们留在 conflict_pending 与下一轮的候选池里。
-  sleepConflictMaxPairsPerRun: z.natural().min(0).max(5000).default(60).description("sleep 冲突阶段单轮累计裁定的候选对上限（0 = 不设上限）。默认 60 对 ≈ 5 批，约 10K 输入 token。"),
+  sleepConflictMaxPairsPerRun: z.natural().min(0).max(5000).default(60).description("Максимум пар-кандидатов, обрабатываемых за один цикл на этапе разрешения конфликтов sleep (0 — без ограничения). По умолчанию 60 пар ≈ 5 пакетов, около 10 тыс. входных токенов."),
 
   // --- epistemic trust: memory source credibility (v0.4.5) -----------------
   // Distinguish memories by source: observation (measured / witnessed),
@@ -1054,8 +1054,8 @@ export const Config = z.object({
   // 思考模型（entityExtraction 同款建议）是唯一不动提示词与判据就能抬执行覆盖的旋钮。
   // 单边为空 = 整对不生效（回落），与 entityExtraction 成对语义一致；lightMode 下
   // 本闸整体强制关，这两键无独立低资源面。
-  preInjectGateProvider: z.string().default("").description("注入前判定（preInjectGate）判官的服务商。与 preInjectGateModel 成对，都非空才生效（单边为空回落 agentDefaultModel）。判官要选快速非思考模型：判定 async prefetch + 同步消费，慢判官会让后续渲染帧大量拿 pending 原样注入（issue #718）。"),
-  preInjectGateModel: z.string().default("").description("注入前判定（preInjectGate）判官的模型。与 preInjectGateProvider 成对，都非空才生效；建议快速非思考模型（issue #718）。"),
+  preInjectGateProvider: z.string().default("").description("Провайдер модели-арбитра для проверки перед внедрением (preInjectGate). Работает в паре с preInjectGateModel и действует, только когда оба не пусты (если одно поле пусто — используется agentDefaultModel). Для арбитра выбирайте быструю нерассуждающую модель: проверка идёт через асинхронный prefetch и синхронное потребление, и медленный арбитр заставит последующие кадры рендера массово получать pending и внедрять их как есть (issue #718)."),
+  preInjectGateModel: z.string().default("").description("Модель-арбитр для проверки перед внедрением (preInjectGate). Работает в паре с preInjectGateProvider и действует, только когда оба не пусты; рекомендуется быстрая нерассуждающая модель (issue #718)."),
   preInjectGate: z.object({
     enabled: z.boolean().default(false),
     enforce: z.boolean().default(false)

@@ -35,9 +35,9 @@ export const MEMORY_GUIDE_SECTION = SECTION_LINES.join("\n");
 /** 单工具判断指引，追加到对应工具描述尾部（`injectGuidanceEnabled` 开启时）。 */
 export const TOOL_GUIDE = {
   memory_search:
-    " Use this when the task depends on earlier decisions, preferences, or project history that is not already in context, " +
-    "or to look for a newer memory behind one that seems stale. " +
-    "Skip it for facts you can read directly from the repository.",
+    " Используйте, когда задача зависит от предыдущих решений, предпочтений или истории проекта, которые ещё не в контексте, " +
+    " или чтобы найти более новую запись памяти за одной, которая кажется устаревшей. " +
+    " Не вызывайте для фактов, которые можно прочитать прямо из репозитория.",
   // 第二句（#249 第二批：「能力说明里没提 scope」）：TOOL_GUIDE.memory_save 此前只
   // 讲「该不该写」，没讲「写给谁看」——而 memory_save 的 scope 参数是**必填面**，
   // 漏填的后果是单向的。所以这里给的是一条判断规则而不是一句免责声明：不确定就别填
@@ -49,10 +49,10 @@ export const TOOL_GUIDE = {
   // 写进工具描述而不是总则：它是 memory_save 单工具的判据，总则那五条讲的是
   // 「何时查 / 何时写 / 何时 no-op」，加第六条会把单工具语义抬成全局纪律。
   memory_save:
-    " Save only durable, cross-session value (a preference, a decision with its rationale, an engineering constraint, " +
-    "a pitfall with its root cause). Trivial single-turn work does not belong here, and when unsure, do not save. " +
-    "If a memory only holds for one workspace or one agent, declare workspace_scope / agent_scope; otherwise leave both out. " +
-    "An unscoped memory is visible everywhere; a scoped one is filtered or downranked outside its scope."
+    " Сохраняйте только долговечную ценность между сессиями (предпочтение, решение с причиной, инженерное ограничение, " +
+    " урок с причиной ошибки). Бесполезная работа за один ход здесь не нужна; если сомневаетесь — не сохраняйте. " +
+    " Если запись памяти относится только к одному рабочему пространству или агенту, укажите workspace_scope / agent_scope; иначе оба оставьте пустыми. " +
+    " Запись без области видима везде; запись с областью фильтруется или понижается вне её."
 };
 
 /**
@@ -66,9 +66,9 @@ export const TOOL_GUIDE = {
  */
 export const CONTINUITY_TOOL_RULE = {
   memory_save:
-    " If this session's context is about to be compacted, first save a continuity note with this same tool " +
-    "(type: project, title: one stable title for this line of work, e.g. \"continuity: <topic>\"): current_work (what you " +
-    "are doing now), next_step, and any open question. Keep it to those fields, and reuse that same title for later " +
-    "updates: the store merges rows of the same type + title (the merge appends to the note instead of replacing it), " +
-    "so a fresh title each time just leaves a trail of near-duplicate project rows."
+    " Если контекст этой сессии скоро будет сжат, сначала сохраните заметку о непрерывности этим же инструментом " +
+    "(type: project, title: одно стабильное название для этого потока работы, например \"continuity: <topic>\"): current_work (что вы " +
+    " делаете сейчас), next_step и любой открытый вопрос. Оставьте только эти поля и используйте то же название для последующих " +
+    " обновлений: хранилище объединяет строки одного type + title (объединение дописывает заметку вместо замены), " +
+    " поэтому новое название каждый раз оставляет цепочку почти дубликатов строк проекта."
 };
