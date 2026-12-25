@@ -169,7 +169,7 @@ test("#607: the no-repo empty state offers a clickable path-to-generate entry", 
   // 命令要给绝对路径：dsh-mneme-choro 不在 PATH 里，裸名抄进终端必然找不到。
   // 值里含转义引号（路径要用引号包住），所以逐字取到未转义的那个收尾引号。
   const cmds = [...clientSource.matchAll(/"wiki\.empty\.cliCmd":\s*"((?:[^"\\]|\\.)+)"/g)].map((m) => m[1]);
-  assert.equal(cmds.length, 2, "wiki.empty.cliCmd must exist in both dictionaries");
+  assert.equal(cmds.length, 3, "wiki.empty.cliCmd must exist in all three dictionaries (zh, en, ru)");
   for (const cmd of cmds) {
     assert.ok(
       cmd.includes("node ") && cmd.includes("dsh-mneme-choro.mjs"),
@@ -181,7 +181,7 @@ test("#607: the no-repo empty state offers a clickable path-to-generate entry", 
   // PATH 里失败，这是 #607 报告里最常被踩的一步。判据落在两处：旧的「在仓库
   // 目录里跑」这句必须消失；剩下的提及只允许是「不必先 cd」这种反例澄清。
   const noRepos = [...clientSource.matchAll(/"wiki\.empty\.noRepo":\s*"((?:[^"\\]|\\.)+)"/g)].map((m) => m[1]);
-  assert.equal(noRepos.length, 2, "wiki.empty.noRepo must exist in both dictionaries");
+  assert.equal(noRepos.length, 3, "wiki.empty.noRepo must exist in all three dictionaries (zh, en, ru)");
   for (const copy of noRepos) {
     assert.equal(
       /在仓库目录里跑|inside the repository|run this inside/i.test(copy),
@@ -192,10 +192,10 @@ test("#607: the no-repo empty state offers a clickable path-to-generate entry", 
     assert.ok(copy.includes("mneme"), "the copy must say which plugin this belongs to");
   }
   const hints = [...clientSource.matchAll(/"wiki\.empty\.cliHint":\s*"((?:[^"\\]|\\.)+)"/g)].map((m) => m[1]);
-  assert.equal(hints.length, 2, "wiki.empty.cliHint must exist in both dictionaries");
+  assert.equal(hints.length, 3, "wiki.empty.cliHint must exist in all three dictionaries (zh, en, ru)");
   for (const hint of hints) {
     assert.ok(
-      /不必先 cd|no need to cd/i.test(hint),
+      /不必先 cd|no need to cd|переходить в репозиторий не нужно/i.test(hint),
       "a mention of cd must be the explicit disclaimer, got: " + hint
     );
   }
@@ -228,10 +228,10 @@ test("#607: run failures explain themselves instead of echoing a bare error code
 
   // 解释本身要讲清「为什么」：非 git 没有可比基线，且不含「cd 进目录」这类误导。
   const notGit = clientSource.match(/"wiki\.run\.notGit":\s*"((?:[^"\\]|\\.)+)"/g) || [];
-  assert.equal(notGit.length, 2, "wiki.run.notGit must exist in zh and en");
+  assert.equal(notGit.length, 3, "wiki.run.notGit must exist in zh, en and ru");
   for (const line of notGit) {
     assert.ok(/git/.test(line), "the not-git copy must mention git");
-    assert.ok(/基线|baseline/.test(line), "the not-git copy must explain the missing baseline, i.e. why it is refused");
+    assert.ok(/基线|baseline|базы для сравнения/i.test(line), "the not-git copy must explain the missing baseline, i.e. why it is refused");
   }
 });
 
@@ -290,13 +290,13 @@ test("claim evidence check reports three distinct outcomes instead of one reassu
   // 失败那句必须提到失败——两者措辞相同就等于没区分。
   const clean = [...clientSource.matchAll(/"wiki\.drift\.clean":\s*"((?:[^"\\]|\\.)+)"/g)].map((m) => m[1]);
   const blocked = [...clientSource.matchAll(/"wiki\.drift\.blocked":\s*"((?:[^"\\]|\\.)+)"/g)].map((m) => m[1]);
-  assert.equal(clean.length, 2, "wiki.drift.clean must exist in both dictionaries");
-  assert.equal(blocked.length, 2, "wiki.drift.blocked must exist in both dictionaries");
+  assert.equal(clean.length, 3, "wiki.drift.clean must exist in all three dictionaries (zh, en, ru)");
+  assert.equal(blocked.length, 3, "wiki.drift.blocked must exist in all three dictionaries (zh, en, ru)");
   for (const line of clean) {
     assert.ok(/HEAD|基线|baseline/.test(line), "the clean copy must say what it compared against");
   }
   for (const line of blocked) {
-    assert.ok(/失败|failed/i.test(line), "the blocked copy must admit the comparison did not happen");
+    assert.ok(/失败|failed|не удалось/i.test(line), "the blocked copy must admit the comparison did not happen");
   }
   assert.notEqual(clean[0], blocked[0], "the two outcomes must not share copy");
 });
@@ -319,7 +319,7 @@ test("auto-refresh skip is shown as a standing reason, not as a failure toast", 
     "the skip note must render as a bar, not a self-clearing toast");
   const zh = [...clientSource.matchAll(/"wiki\.autoRefresh\.skipped":\s*"((?:[^"\\]|\\.)+)"/g)].map((m) => m[1]);
   const en = zh.length;
-  assert.equal(en, 2, "wiki.autoRefresh.skipped must exist in both dictionaries");
+  assert.equal(en, 3, "wiki.autoRefresh.skipped must exist in all three dictionaries (zh, en, ru)");
   assert.ok(/没.*做|没有做/.test(zh[0]), "the Chinese copy must say it did not happen");
   assert.ok(!/失败/.test(zh[0]), "the skip copy must not claim a failure");
   assert.ok(/skipped/i.test(zh[1]), "the English copy must say skipped");
@@ -1506,7 +1506,7 @@ test("panel surfaces a downgraded connectivity test instead of a silent success 
   // 3. 双语词表各一条（按行首的 "key": "…" 计数，与上面的全键计数锁同口径；
   //    用 split 会把渲染处的 t("…") 一起数进来，那是 3 次不是 2 次）
   const tableRows = clientSource.match(/^\s*"memory\.features\.modelTestDowngraded"\s*:\s*"/gm) || [];
-  assert.equal(tableRows.length, 2, `memory.features.modelTestDowngraded must be declared exactly twice in the tables (zh + en), got ${tableRows.length}`);
+  assert.equal(tableRows.length, 3, `memory.features.modelTestDowngraded must be declared exactly three times in the tables (zh + en + ru), got ${tableRows.length}`);
   // 4. 那条陈旧前提不得复活：面板不得再声称 sleep/梦 侧无回退重试
   assert.ok(
     !/无回退重试|无回退|no fallback retry/.test(clientSource),
@@ -1553,15 +1553,15 @@ test("settings feedback card: prefilled issue + mailto + browse, version from /i
   }
 });
 
-// UI 文案必须双语齐全（中英各一条）。用户明确要求所有 UI 文字都做 i18n，
-// 这条守卫用「每个键恰好出现两次」兜住：出现奇数次就是漏译，>2 次说明重复。
-test("i18n keys are bilingual: every key appears exactly twice (zh + en)", () => {
+// UI copy must be complete in every supported dictionary (zh + en + ru, one line each).
+// This guard requires every key to appear exactly three times: any other count means a missing or duplicate translation.
+test("i18n keys are complete: every key appears exactly once per language (zh + en + ru)", () => {
   const counts = new Map();
   for (const match of clientSource.matchAll(/^\s*"([a-zA-Z0-9_.]+)"\s*:\s*"/gm)) {
     counts.set(match[1], (counts.get(match[1]) ?? 0) + 1);
   }
-  const odd = [...counts.entries()].filter(([, n]) => n !== 2).map(([key, n]) => `${key}×${n}`);
-  assert.deepEqual(odd, [], `这些 i18n 键没有做到中英各一条：${odd.join(", ")}`);
+  const odd = [...counts.entries()].filter(([, n]) => n !== 3).map(([key, n]) => `${key}×${n}`);
+  assert.deepEqual(odd, [], `these i18n keys are not defined exactly once per language (zh + en + ru): ${odd.join(", ")}`);
   assert.ok(counts.size > 100, `解析到的键太少（${counts.size}），正则可能没匹配到 i18n 表`);
 });
 
@@ -2530,7 +2530,7 @@ test("maintenance card: i18n keys are bilingual and the section is really render
     // 抓出来了）。行首锚定后，少一侧译文就只剩 1。
     const entries = clientSource.match(new RegExp(`^\\s*"${key.replace(/\./g, "\\.")}"\\s*:\\s*"`, "gm"));
     const count = entries ? entries.length : 0;
-    assert.equal(count, 2, `i18n key ${key} must appear as exactly one dictionary line per language (got ${count})`);
+    assert.equal(count, 3, `i18n key ${key} must appear as exactly one dictionary line per language (got ${count})`);
   }
   // 分区键只在字典里躺着不算加分区：必须真的渲染出「维护」这段扫读锚点。
   assert.ok(clientSource.includes('h("div", { className: "mneme-statushead" }, t("memory.status.sec.maintenance"))'),
@@ -3155,7 +3155,7 @@ test("M.O. empty-state, list and scope copy exist in both languages", () => {
     "memory.actions.distill.failed"
   ]) {
     const hits = (clientSource.match(new RegExp(`"${key.replace(/\./g, "\\.")}":`, "g")) || []).length;
-    assert.equal(hits, 2, `${key} must exist in both zh and en (got ${hits})`);
+    assert.equal(hits, 3, `${key} must exist in zh, en and ru (got ${hits})`);
   }
 });
 
@@ -4200,7 +4200,7 @@ test("memory drawer surfaces distillation provenance, both layers (issue #512)",
     // 只数字典定义处（"key": 形态）——键在渲染里还会被 t("…") 再引一次，
     // 数全量出现次数会把两种用法混为一谈。
     const defined = clientSource.split(`"${key}":`).length - 1;
-    assert.equal(defined, 2, `i18n key ${key} must be defined exactly once in zh and once in en (got ${defined})`);
+    assert.equal(defined, 3, `i18n key ${key} must be defined exactly once in zh, once in en and once in ru (got ${defined})`);
   }
 
   // 必须真的去读那一个端点，且是读不是算——归因的判据只有后端一处。
@@ -4251,7 +4251,7 @@ test("entity graph surfaces the passive-confirmation review surface (issue #24)"
     "memory.graph.src.llm"
   ]) {
     const defined = clientSource.split(`"${key}":`).length - 1;
-    assert.equal(defined, 2, `i18n key ${key} must be defined exactly once in zh and once in en (got ${defined})`);
+    assert.equal(defined, 3, `i18n key ${key} must be defined exactly once in zh, once in en and once in ru (got ${defined})`);
   }
 
   // ① 专用端点
@@ -4292,11 +4292,11 @@ test("entity graph surfaces the passive-confirmation review surface (issue #24)"
   for (const lang of ["zh", "en"]) {
     const re = new RegExp(`"memory\\.graph\\.boosted\\.empty": "([^"]*)"`, "g");
     const all = [...clientSource.matchAll(re)].map((m) => m[1]);
-    assert.equal(all.length, 2, `empty copy must exist in both languages (${lang})`);
+    assert.equal(all.length, 3, `empty copy must exist in every language (${lang})`);
     for (const copy of all) {
       assert.ok(!/还没|从未|nothing raised|no edge has been raised/i.test(copy),
         `empty copy must not claim nothing was ever raised: ${copy}`);
-      assert.ok(/筛选|filter|筛选下|只列|only edges/i.test(copy),
+      assert.ok(/筛选|filter|筛选下|只列|only edges|по этому фильтру|показываются только связи/i.test(copy),
         `empty copy must describe the current filter instead: ${copy}`);
     }
   }
@@ -4681,7 +4681,7 @@ test("the entity rail counts the whole library, not the newest slice", () => {
   // ④ 文案双语齐备，样式走语义色层。
   for (const key of ["memory.entities.countSampled"]) {
     const defined = clientSource.split(`"${key}":`).length - 1;
-    assert.equal(defined, 2, `i18n key ${key} must be defined exactly once in zh and once in en (got ${defined})`);
+    assert.equal(defined, 3, `i18n key ${key} must be defined exactly once in zh, once in en and once in ru (got ${defined})`);
   }
   assert.ok(
     clientSource.includes(".mneme-xcountnote{") && /color:var\(--mneme-fg-dim\)/.test(clientSource.slice(clientSource.indexOf(".mneme-xcountnote{"))),
@@ -5033,7 +5033,7 @@ test("conflict ledger mode warns when freeze overrides the chosen tier (#661)", 
   // ③ 文案双语：各恰好中英各一条（奇数次 = 漏译，>2 = 重复）
   for (const key of ["frozenOverrides", "frozenDegraded"]) {
     const occurrences = clientSource.split(`"memory.features.conflictLedgerMode.${key}"`).length - 1;
-    assert.equal(occurrences, 2,
+    assert.equal(occurrences, 3,
       `the ${key} notice must exist as exactly one dictionary line per language (got ${occurrences})`);
   }
   // 文案要点：两条都必须点名「矛盾冻结」，否则用户仍不知道要动哪个开关；
@@ -5151,11 +5151,11 @@ test("settings search: the four i18n keys exist exactly once per language (#653)
   // 里复用一次，整文件字符串计数会把「复用」误判成第三份词典。
   for (const key of ["memory.settings.search.placeholder", "memory.settings.search.aria", "memory.settings.search.clear", "memory.settings.search.noResults"]) {
     const defLines = clientSource.match(new RegExp('^\\s*"' + key + '":', "gm")) ?? [];
-    assert.equal(defLines.length, 2, `${key} must exist as exactly one dictionary line per language (got ${defLines.length})`);
+    assert.equal(defLines.length, 3, `${key} must exist as exactly one dictionary line per language (got ${defLines.length})`);
   }
   // 空态要点名搜索范围（名称/说明/键名），否则「搜不到」读起来像坏了。
   const texts = clientSource.match(/"memory\.settings\.search\.noResults":\s*"([^"]+)"/g) ?? [];
-  assert.equal(texts.length, 2, "noResults must be bilingual");
+  assert.equal(texts.length, 3, "noResults must exist in zh, en and ru");
   assert.ok(texts.every((line) => /\{q\}/.test(line)), "noResults must interpolate the query");
 });
 
@@ -5480,6 +5480,6 @@ test("summarizeIncludeTools is reachable from the panel pipeline group with bili
     "memory.features.summarizeIncludeTools.hint"
   ]) {
     const defLines = clientSource.match(new RegExp('^\\s*"' + key.replace(/\./g, "\\.") + '":', "gm")) ?? [];
-    assert.equal(defLines.length, 2, `${key} must be defined once in zh and once in en (got ${defLines.length})`);
+    assert.equal(defLines.length, 3, `${key} must be defined once in zh, once in en and once in ru (got ${defLines.length})`);
   }
 });
